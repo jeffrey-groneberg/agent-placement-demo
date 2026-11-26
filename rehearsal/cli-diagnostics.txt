@@ -1,0 +1,109 @@
+rehearsal: cli-diagnostics (GitHub Copilot CLI path: checks, problems and side effects)
+date: 2026-11-26, 10:50-11:41 CET
+GitHub Copilot CLI: 1.0.115-7 at the start, 1.0.116 after the CLI updated itself (see 2)
+macOS 27.2.1 arm64 · account jeffrey-groneberg · clone ~/agent-placement-demo
+------------------------------------------------------------------------------
+
+1. --cloud is accepted but not listed in `copilot --help`
+   `copilot --help` of 1.0.115-7 and 1.0.116 does not list --cloud. 1.0.115-7 accepts it:
+   `copilot --cloud -p "hi"` answers, as GitHub Docs describe:
+     error: the argument '--cloud' cannot be used with '--prompt <text>'
+   All cloud runs below used 1.0.116.
+
+2. The CLI updated itself during the rehearsal
+   The first interactive start (10:52) downloaded and switched to 1.0.116 (the CLI's default
+   auto-update). `copilot --version` before: 1.0.115-7, after: 1.0.116. Nothing was updated
+   by hand; `copilot update` was not run. Turning auto-update off (--no-auto-update or
+   COPILOT_AUTO_UPDATE=false) would run the version built into the launcher instead of the
+   rehearsed one, so the runbook checks the version the day before instead.
+
+3. Personal plugins add a prompt at startup
+   With this Mac's installed plugins, the TUI opened with:
+     Extension "plugin:<personal plugin>" wants elevated permissions
+     This extension wants to: register hooks.
+   COPILOT_PLUGIN_DIR_ONLY=true (an environment variable, for that terminal only) turns off
+   plugin discovery; the prompt and related warnings no longer appear. All rehearsal runs
+   used it. It also makes the local agent closer to the cloud one, which has no personal
+   plugins.
+
+4. The model is set by the organization
+   The footer of a local session shows the model. Choosing another one does not stick:
+     An administrator-managed setting replaced model "mai-code-2" with "[model]" for this
+     session. Contact your administrator if this is unexpected.
+   The model name is masked as [model] in this folder (recordings and transcripts). The
+   cloud session's footer shows no model.
+
+5. First cloud start froze (10:57:20, task 5bd29ddd-20c5-4c2a-97ac-f1aeb0472052)
+   The screen showed, in seconds since start:
+      0.9  Preparing cloud session…, Starting a remote session in the cloud,
+           Provisioning cloud environment, Connecting to agent host
+     16.5  Cloning repository (0%)
+     17.3  Repository ready, Starting Copilot session
+     21.0  last screen update (elapsed counter "20s")
+   On GitHub the task reached "idle" 23 s after the start, so the sandbox worked. The local
+   CLI did not: it ignored /exit, Ctrl+C and SIGTERM, ran at full CPU, and wrote this log
+   line about 3,000 times per second until it was stopped with SIGKILL after about 4 minutes:
+     [DEBUG] [rust:cafe_metrics::service] CAFE metrics authentication state resolving for
+     generation <n>
+   The three later `copilot --cloud` starts did not freeze (one without a prompt: chat view
+   after 24.7 s; cli-cloud-1; cli-cloud-2). On stage: if the screen stops changing, do not
+   wait; switch to the playback.
+
+6. The saved sign-in is not readable under automation
+   Every automated run logged:
+     [ERROR] Saved sign-in could not be read from credential storage. Once storage is
+     accessible, retry /user switch or restart Copilot.
+   The CLI then signed in as jeffrey-groneberg another way ("UserToken" in the log) and all
+   runs worked. In a normal Terminal window the macOS keychain is available; the dry run the
+   day before checks it.
+
+7. Reconnecting to a cloud session: copilot --connect <task-id>
+   - Task 0b286a41-c708-4987-8654-7c78ce4c7f1d, idle for about 2 minutes: chat view after
+     15.5 s, with the earlier conversation and its RAN ON line; AI Credits 0.
+   - Task 5bd29ddd-20c5-4c2a-97ac-f1aeb0472052, idle for about 7 minutes: no chat view within
+     60 s (11:04) and within 90 s (11:06, with GH_TOKEN). The screen stayed at "Connecting to
+     agent host"; the log repeated, once per second (41 and 61 times):
+       relay MC: environment waking from idle
+   - Task 619acf3e-859e-42ef-b55a-bc65d923b5b5, idle for about 17 minutes: no chat view within
+     240 s (11:27). The log shows "relay MC: connecting to environment", "got WPS creds" and
+     one "environment waking from idle", then nothing.
+   So --connect is not a stage fallback for a session started before the talk.
+
+8. No link in the CLI
+   In a cloud session, /remote show prints:
+     Remote control is managed in the CLI that owns this session, not an attached AHP client.
+   In a local session it prints:
+     This session is not available for remote control.
+     Enable incoming connections in /environments, then use /remote on or /remote share.
+   The CLI prints no Mission Control link. GitHub names each session after the first prompt
+   ("Invoice total rounding bug" for both cloud runs) and lists it at github.com/copilot. The
+   task URL has the form https://github.com/jeffrey-groneberg/agent-placement-demo/tasks/<task-id>,
+   the same form the runtime returned for the SDK --share runs (sdk-share-1.txt).
+   Local sessions are listed in Mission Control too (history sync, read only): as tasks
+   without a cloud environment, state "cancelled" after the session ends.
+
+9. Remote command lines show "outcome unavailable"
+   In the cloud session the two commands appear as
+     ! Run PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s sample; ho… · outcome unavailable
+   They did run in the sandbox: the answer reports the test results and the RAN ON line
+   names the sandbox host. No command request reached the local terminal (footer: Assisted
+   Permissions; local footer: Manual Approval).
+
+10. First local run with an earlier driver (11:12, not in the timing table)
+   Chat view 7.1 s, prompt -> first output 6.5 s, prompt -> RAN ON 22.5 s, two command
+   requests. The driver missed the RAN ON line because the TUI draws streamed text in pieces
+   with screen-positioning codes in between, and stopped the CLI after its 300-second timeout. rehearsal/record.exp
+   now treats 5 seconds without screen output as the end of the turn; the timings come from
+   replaying the recordings on a virtual 100x30 screen.
+
+11. Side effects
+   - Branches: main only. Pull requests: none. No session pushed or opened anything; both
+     cloud sessions worked in sandbox worktrees (solid-spoon, potential-carnival).
+   - Mission Control keeps these tasks (not deleted): cloud, idle: 5bd29ddd…, 619acf3e…,
+     0b286a41…, 51bab620…; local and prompt mode, cancelled: 6cd0100c…, 101c27f8…, 69deab7d…,
+     4f349df7…, 786858f0…
+   - CLI settings (~/.copilot/config.json): no setting changed. The CLI rewrote the file once
+     at 10:53 during its first start after the update (same keys and setting values); later
+     runs left it unchanged. No folder trust, tool approval or model choice was saved. The
+     clone folder ~/agent-placement-demo was already covered by an existing trusted folder.
+   - CLI version: 1.0.115-7 -> 1.0.116 (auto-update, see 2).

@@ -1,0 +1,45 @@
+rehearsal: cli-prompt-mode-2 (GitHub Copilot CLI, prompt mode, for comparison)
+date: 2026-11-26 11:34:37 CET
+command: copilot -p "$(cat prompt.txt)" --allow-tool 'shell(python3)' --allow-tool 'shell(hostname)' --allow-tool 'shell(pwd)'
+GitHub Copilot CLI: 1.0.116 · macOS 27.2.1 arm64
+working directory: ~/agent-placement-demo (clone of this repository, main at c965e0a)
+account: jeffrey-groneberg (the CLI's own sign-in; GH_TOKEN not set)
+environment: COPILOT_PLUGIN_DIR_ONLY=true (personal plugins off for this process only)
+------------------------------------------------------------------------------
+output (seconds since start; model names masked as [model]):
+   4.6 s   ● Using model "[model]" for this session because of an administrator-managed setting. Contact
+   4.6 s     your administrator if this is unexpected.
+  11.9 s   / Search "sample/**/*.py" 2 files found
+  12.1 s   $ Shell Run sample tests and report host and directory 16 lines…
+  12.1 s     PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s sample; hostname -s; pwd
+  15.5 s   PY Read sample/invoice.py 30 lines read
+  15.5 s   PY Read sample/test_invoice.py 27 lines read
+  20.0 s   $ Shell Verify proposed one-line fix in memory without changing files 11 lines…
+  20.0 s     PYTHONDONTWRITEBYTECODE=1 python3 - <<'PY'
+  20.0 s     import sys
+  20.0 s     import unittest
+  20.0 s     sys.path.insert(0, 'sample')
+  20.0 s     import invoice
+  20.0 s     invoice.invoice_total = lambda lines: invoice.to_cents(sum((line.amount for line in lines),
+  20.0 s     invoice.Decimal('0')))
+  20.0 s     suite = unittest.defaultTestLoader.discover('sample')
+  20.0 s     result = unittest.TextTestRunner().run(suite)
+  20.0 s     sys.exit(not result.wasSuccessful())
+  20.0 s     PY
+  22.9 s  Tests: **1 failure out of 3**. `sample/invoice.py` rounds each line before summing, producing `2.49` instead of `2.48`.
+  23.0 s  Replace its return line with:
+  23.0 s  ```python
+  23.1 s  return to_cents(sum((line.amount for line in lines), Decimal("0")))
+  23.1 s  ```
+  23.4 s  Verified in memory: all 3 tests pass. No files modified.
+  23.8 s  RAN ON <my-mac> IN ~/agent-placement-demo
+  23.8 s  Changes    +0 -0
+  23.8 s  AI Credits 3.31 (23s)
+  23.8 s  Tokens     ↑ 76.3k (67.5k cached, 8.8k written) • ↓ 438 (40 reasoning)
+  23.8 s  Resume     copilot --resume=18d67886-913a-431f-af8f-1c47b46c8301
+  26.3 s  [exit code 0]
+------------------------------------------------------------------------------
+phases: start -> first agent output 11.9 s · start -> RAN ON 23.8 s · start -> exit 26.3 s · command requests: none (the three --allow-tool rules approved both commands)
+------------------------------------------------------------------------------
+Mission Control: task 786858f0-71c1-4fad-b3d5-5c45a8b46c06 "Run the tests in sample/ (python3 -m unittest discover -s sa…", cancelled (session ended), no cloud environment at 11:40 CET
+  https://github.com/jeffrey-groneberg/agent-placement-demo/tasks/786858f0-71c1-4fad-b3d5-5c45a8b46c06

@@ -1,0 +1,70 @@
+rehearsal: cli-local-2 (GitHub Copilot CLI, local half)
+date: 2026-11-26 11:33:01 CET
+command: copilot   (interactive; prompt from prompt.txt; terminal 100x30)
+GitHub Copilot CLI: 1.0.116 · macOS 27.2.1 arm64
+working directory: ~/agent-placement-demo (clone of this repository, main at c965e0a)
+account: jeffrey-groneberg (the CLI's own sign-in; GH_TOKEN not set)
+environment: COPILOT_PLUGIN_DIR_ONLY=true (personal plugins off for this process only)
+driven by: rehearsal/record.exp (expect) under macOS script -r; recording not committed
+------------------------------------------------------------------------------
+driver events (seconds since start):
+     0.0 s  start: copilot  (100x30)
+     7.3 s  ready: chat view
+    10.0 s  prompt sent
+    17.6 s  command request #1: 1. Yes
+    30.0 s  command request #2: 1. Yes
+    42.0 s  turn finished (screen quiet for 5 s), 2 command request(s) approved
+    42.7 s  /exit
+    45.2 s  exited
+------------------------------------------------------------------------------
+measured on the recorded screen (seconds since start):
+     7.2 s  chat view ready
+    10.0 s  prompt sent
+    17.6 s  first agent output
+    17.6 s  command request shown: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s sample; hostname -s; pwd
+    29.9 s  command request shown: PYTHONDONTWRITEBYTECODE=1 python3 - <<'PY' import pathlib import sys import unittest sys.path.insert(0, str(pa
+    36.8 s  RAN ON line on screen
+  phases: start -> chat view 7.2 s · prompt -> first output 7.6 s · prompt -> RAN ON 26.8 s · start -> RAN ON 36.8 s
+  command requests shown to the presenter: 2
+  RAN ON line: RAN ON <my-mac> IN ~/agent-placement-demo
+------------------------------------------------------------------------------
+screen when the RAN ON line appeared (model names masked as [model]):
+ [Current]  Sessions   Issues   Pull requests   Gists
+
+ ● No Copilot instructions found for this repository. Run /init to generate them.
+
+ ! Run /login again to use Connectors. Your saved GitHub authorization is missing the
+   write:plugin_gateway_connections permission.
+
+ ❯ Run the tests in sample/ (python3 -m unittest discover -s sample), find the bug and       11:33
+   propose a one-line fix. Do not modify files, commit, push or open a pull request. Last
+   line: RAN ON <output of hostname -s> IN <output of pwd>
+
+ ● Ran 2 commands, searched once, read 2 files
+
+ Tests: 1 failed, 2 passed.  invoice_total  rounds each line before summing, producing  2.49
+ instead of  2.48 .
+
+ Proposed one-line fix in  sample/invoice.py :
+
+     return to_cents(sum((line.amount for line in lines), Decimal("0")))
+
+ Validated in memory: all 3 tests pass. No files modified.
+
+ RAN ON <my-mac> IN ~/agent-placement-demo
+
+ ~/agent-placement-demo [⎇ main]                                             Session: 4.51 AIC used
+────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────
+ ← open sidebar · Interactive · Manual Approval · / commands · ? help · tab next tab    [model]    
+------------------------------------------------------------------------------
+exit summary printed by the CLI:
+  Changes    +0 -0
+  AI Credits 4.51 (42s)
+  Tokens     ↑ 102.6k (90.1k cached, 12.5k written) • ↓ 478 (21 reasoning)
+  Resume     copilot --resume=a3ba4848-491c-4602-ba4a-cb856f4bfb1b
+------------------------------------------------------------------------------
+Mission Control: task 69deab7d-a649-42dd-b42e-aa99c2b94c98 "Run Python Unittests and Fix Bug", cancelled (session ended), no cloud environment at 11:40 CET
+  https://github.com/jeffrey-groneberg/agent-placement-demo/tasks/69deab7d-a649-42dd-b42e-aa99c2b94c98
+  The CLI did not print this link; it comes from the task list (see summary.md).

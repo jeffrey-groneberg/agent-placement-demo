@@ -1,0 +1,111 @@
+#!/usr/bin/expect -f
+# Record one run of the demo with the GitHub Copilot CLI, with timing (macOS `script -r`).
+# Run it from the repository root of your clone:
+#
+#   expect rehearsal/record.exp local rehearsal/local.rec    # records: copilot
+#   expect rehearsal/record.exp cloud rehearsal/cloud.rec    # records: copilot --cloud
+#   script -p rehearsal/cloud.rec                            # plays a recording back
+#
+# It waits for the chat view, sends prompt.txt, approves each command request once
+# (Enter on "1. Yes"), and treats 5 seconds without screen output as "turn finished".
+# Then it sends /exit. It prints one line per event with the seconds since start.
+# Terminal size: ROWS x COLS (default 30 x 100); play a recording back in a terminal
+# of the same size.
+
+if {[llength $argv] != 2 || [lsearch -exact {local cloud} [lindex $argv 0]] < 0} {
+    puts "usage: expect rehearsal/record.exp local|cloud <file.rec>"
+    exit 2
+}
+set mode [lindex $argv 0]
+set recpath [lindex $argv 1]
+set cliargs [expr {$mode eq "cloud" ? "--cloud" : ""}]
+set rows [expr {[info exists env(ROWS)] ? $env(ROWS) : 30}]
+set cols [expr {[info exists env(COLS)] ? $env(COLS) : 100}]
+set fh [open prompt.txt r]; set prompt [string trim [read $fh]]; close $fh
+set env(TERM) xterm-256color
+set env(COLORTERM) truecolor
+log_user 0
+match_max 100000
+
+set t0 [clock milliseconds]
+proc now {} { global t0; return [expr {([clock milliseconds] - $t0) / 1000.0}] }
+proc ev {text} { puts [format "%6.1f s  %s" [now] $text]; flush stdout }
+proc plain {s} {
+    regsub -all {\x1b\[[0-9;?<>=:]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(\x07|\x1b\\)|\x1b[()][0-9A-B]|\x1b[=>78DEHM]} $s "" s
+    return $s
+}
+
+spawn -noecho sh -c "stty rows $rows cols $cols; exec script -q -r $recpath copilot $cliargs"
+set script_pid [exp_pid]
+ev "start: copilot $cliargs (recording $recpath, ${cols}x${rows})"
+
+proc stop_cli {code} {
+    global script_pid
+    if {![catch {exec pgrep -P $script_pid} out] && $out ne ""} {
+        set pid [lindex [split $out "\n"] 0]
+        ev "CLI did not exit: kill $pid"
+        catch {exec kill $pid}
+        after 3000
+        if {![catch {exec kill -0 $pid}]} { catch {exec kill -9 $pid} }
+    }
+    catch {close}; catch {wait}
+    exit $code
+}
+
+# 1. Startup: note cloud progress, decline extension prompts, wait for the chat view footer.
+set timeout 180
+set seen {}
+expect {
+    -re {Provisioning cloud environment|Cloning repository|Repository ready|Starting Copilot session} {
+        set p $expect_out(0,string)
+        if {[lsearch -exact $seen $p] < 0} { lappend seen $p; ev $p }
+        exp_continue
+    }
+    -re {wants elevated permissions} { ev "extension permission prompt: No (Esc)"; send -- "\x1b"; exp_continue }
+    -re {open sidebar} { ev "ready: chat view" }
+    timeout { ev "no chat view after 180 s"; stop_cli 3 }
+    eof { ev "CLI exited during startup"; catch {wait}; exit 4 }
+}
+
+# 2. Send the prompt; approve command requests; finish after 5 s without output.
+sleep 2
+send -- $prompt
+sleep 0.7
+send -- "\r"
+ev "prompt sent"
+set sent [now]
+set approvals 0
+set approved_at -10
+set tail ""
+set timeout 5
+expect {
+    -re {.+} {
+        append tail [plain $expect_out(0,string)]
+        set tail [string range $tail end-3999 end]
+        if {[now] - $approved_at > 1.5 && [regexp {Do you want to run this command\?.*1\. Yes} $tail]} {
+            incr approvals
+            ev "command request #$approvals: 1. Yes"
+            send -- "\r"
+            set approved_at [now]
+            set tail ""
+        }
+        if {[now] - $sent > 300} { ev "no finished turn after 300 s"; stop_cli 5 }
+        exp_continue
+    }
+    timeout {
+        if {[now] - $sent < 10} { exp_continue }
+        ev "turn finished (screen quiet for 5 s), $approvals command request(s) approved"
+    }
+    eof { ev "CLI exited during the turn"; catch {wait}; exit 6 }
+}
+
+# 3. Exit.
+send -- "/exit"
+sleep 0.7
+send -- "\r"
+ev "/exit"
+set timeout 30
+expect {
+    eof { ev "exited"; catch {wait}; exit 0 }
+    timeout { stop_cli 7 }
+}

@@ -1,0 +1,17 @@
+rehearsal: sdk-cloud-2
+date: 2026-11-26 10:32:47 CET
+command: python placement.py cloud
+microsoft-copilot-sdk: 2.0.2 (pins GitHub Copilot CLI runtime 1.0.115, loaded in-process)
+GitHub Copilot CLI on PATH: 1.0.115-7 (not used by the SDK)
+python: 3.14.7 · macOS 27.2.1 arm64
+------------------------------------------------------------------------------
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ SAME AGENT · CLOUD   2026-11-26 10:32 CET
+ cloud=CloudSessionOptions(jeffrey-groneberg/agent-placement-demo@main)
+ task: run the tests in sample/, find the bug, propose a one-line fix
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   0.8 s  client started   +0.8 s
+         SDK 2.0.2 · runtime 1.0.115 · signed in as jeffrey-groneberg (env)
+✗ 1.8 s  the runtime rejected the cloud session request: JSON-RPC Error -32601: Unhandled method session.create (known issue microsoft/copilot-sdk#2888, see README)
+------------------------------------------------------------------------------
+exit code: 7
