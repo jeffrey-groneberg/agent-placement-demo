@@ -51,9 +51,8 @@ What the audience sees:
 | `prompt.txt` | The one task prompt for both halves (one line, to paste) |
 | `sample/` | Invoice totals with one failing test; standard library only |
 | `rehearsal/local.rec`, `rehearsal/cloud.rec` | Terminal recordings of both halves with timing (macOS `script -r`), for offline playback |
-| `rehearsal/record.exp` | The expect script that drove and recorded the rehearsal; use it to record again |
-| `rehearsal/` | Transcripts of every rehearsal run (`cli-*` for the CLI, `sdk-*` for `placement.py`) and `summary.md` |
-| `placement.py`, `requirements.txt` | The SDK path, work in progress (see the [last section](#sdk-path-work-in-progress)) |
+| `rehearsal/record.exp` | The expect script that drove and recorded the rehearsal |
+| `rehearsal/` | Transcripts of the rehearsal runs, `cli-diagnostics.txt` and `summary.md` |
 
 ## Prerequisites (live demo)
 
@@ -83,20 +82,18 @@ A short clone path keeps the `RAN ON` line on one row of the projector.
 
 1. `cd ~/agent-placement-demo && git pull`
 2. `copilot --version`. The rehearsal used 1.0.116. If the version changed, do the dry run
-   (step 3) and record both halves again:
+   (step 3) and record the cloud half again:
    ```bash
-   expect rehearsal/record.exp local rehearsal/local.rec
    expect rehearsal/record.exp cloud rehearsal/cloud.rec
    ```
-   The new local recording shows the model name in the footer; keep it on your Mac.
+   Keep `rehearsal/local.rec` from this repository: its footer has the model name masked. Then
+   keep this version until the talk: `copilot config autoUpdate false` (after the talk:
+   `copilot config --rm autoUpdate`).
 3. Dry run in Terminal: the steps of [On stage](#on-stage-about-4-minutes). This also
    checks that the CLI can read its saved sign-in; if macOS asks for keychain access, allow it.
 4. Check which model the local footer shows. If it isn't a public model the audience can use,
-   choose a public model your settings allow, or play `rehearsal/local.rec` for the local half.
-5. December 1: check [microsoft/copilot-sdk#2888](https://github.com/microsoft/copilot-sdk/issues/2888).
-   If an SDK release fixes it, you can show the [SDK path](#sdk-path-work-in-progress) after
-   the CLI demo; otherwise leave it out.
-6. Pack a phone hotspot.
+   play `rehearsal/local.rec` for the local half.
+5. Pack a phone hotspot.
 
 ### 60 minutes before
 
@@ -113,9 +110,7 @@ A short clone path keeps the `RAN ON` line on one row of the projector.
    startup. The cloud sandbox has no personal plugins either.
 3. Warm up the cloud start: `copilot --cloud`, wait for the chat view, then `/exit` and
    `clear`. The first cloud start of the rehearsal day froze; the later ones did not.
-4. Do not keep a demo session open to reconnect to later: reconnecting failed for sessions that
-   were idle for 7 and 17 minutes (see [Recovery](#recovery)).
-5. A second terminal tab, same folder and size, for the playback.
+4. A second terminal tab, same folder and size, for the playback.
 
 ### On stage, about 4 minutes
 
@@ -143,7 +138,6 @@ No retry on stage. If a half does not work, play its recording.
 | Cloud start stalls | No change after "Starting Copilot session", or the chat view is not up 45 s after `copilot --cloud` (the rehearsal's frozen start also ignored Ctrl+C) | In the second tab: `script -p rehearsal/cloud.rec` (84 s) |
 | Venue network slow or blocked | Long pauses or errors in either half | Hotspot, or play both recordings: `script -p rehearsal/local.rec`, then `script -p rehearsal/cloud.rec` |
 | A prompt before the chat view | Folder trust, or "Extension … wants elevated permissions" | Folder trust: trust the folder for this session only. Extension: Esc (No), and check that `COPILOT_PLUGIN_DIR_ONLY=true` is set |
-| `copilot --connect <task-id>` to a session started earlier | | Not a fallback: it reconnected to a session idle for 2 minutes (15.5 s), but not to sessions idle for 7 and 17 minutes ("environment waking from idle") |
 
 Playback: `script -p <file>` plays a recording in real time; add `-d` to play it without the
 pauses. The recordings are 100 x 30; resize the window first (`printf '\e[8;30;100t'`). They
@@ -155,48 +149,16 @@ masked as `[model]`, and the offer in the startup panel as `[offer]`.
 1. Fork this repository, clone your fork, and run the failing test:
    `python3 -m unittest discover -s sample`
 2. In the clone, start `copilot` and paste the prompt from [`prompt.txt`](prompt.txt).
-3. Run the same prompt in a cloud sandbox: `copilot --cloud` (see
+3. In the same clone, start `copilot --cloud` and paste the same prompt (see
    [Prerequisites](#prerequisites-live-demo)).
 4. Your sessions are listed at [github.com/copilot](https://github.com/copilot), under "Pick up
    where you left off" ([GitHub Docs: Managing agent sessions](https://docs.github.com/en/copilot/how-tos/copilot-on-github/use-copilot-agents/manage-and-track-agents)).
 
 ## Local runs are not sandboxed
 
-In the local half the agent runs commands on your machine, as your user. GitHub Copilot CLI
-asks before it runs a command (Manual Approval), and it can run shell commands in an
-operating-system sandbox (`copilot --sandbox` for one session, or `/sandbox`). This demo does
-not use it. The cloud half runs in a GitHub cloud sandbox, isolated from the Mac.
-
-## SDK path (work in progress)
-
-The same switch in code: with the Microsoft Copilot SDK (formerly GitHub Copilot SDK),
-[`placement.py`](placement.py) runs the same agent with the same prompt, locally or in a GitHub
-cloud sandbox. The only difference is one argument, `create_session(cloud=...)`:
-
-```python
-where = CloudSessionOptions(  # <- the one option that moves the agent
-    repository=CloudSessionRepository(owner=owner, name=name, branch=args.branch)
-) if args.mode == "cloud" else None
-session = await client.create_session(**options, cloud=where)
-```
-
-Local mode works. With SDK 2.0.2, cloud sessions don't start yet; this is tracked in
-[microsoft/copilot-sdk#2888](https://github.com/microsoft/copilot-sdk/issues/2888). Details from
-the rehearsal: [rehearsal/sdk-cloud-diagnostics.txt](rehearsal/sdk-cloud-diagnostics.txt).
-
-To run it (Python 3.12 or later; the program prints the GitHub account it signs in with):
-
-```bash
-cd ~/agent-placement-demo
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-.venv/bin/python placement.py local            # about 10 s
-.venv/bin/python placement.py local --share    # also prints a Mission Control link (experimental API)
-.venv/bin/python placement.py cloud            # does not start yet with SDK 2.0.2
-```
-
-`.venv/bin/python placement.py --help` lists the other options. The SDK's in-process runtime is
-not a sandbox either; the SDK has an experimental `permissions.sandbox` option.
+In the local half the agent runs commands on your machine, as your user, without a sandbox.
+GitHub Copilot CLI asks before it runs a command (Manual Approval). The cloud half runs in a
+GitHub cloud sandbox, isolated from the Mac.
 
 ## License
 
